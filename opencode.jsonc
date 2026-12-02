@@ -1,0 +1,11 @@
+{
+  "mcp": {
+    "servers": {
+      "astrbot-pm-music": {
+        "type": "remote",
+        "url": "http://127.0.0.1:5002/mcp",
+        "codemode": false
+      }
+    }
+  }
+}

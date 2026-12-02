@@ -1,0 +1,7 @@
+{
+  "url": "http://127.0.0.1:5002/mcp",
+  "port": 5002,
+  "path": "/mcp",
+  "sdk": "mcp 2.3.0",
+  "server": "astrbot-pm-music"
+}
