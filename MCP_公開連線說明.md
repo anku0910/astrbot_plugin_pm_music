@@ -3,12 +3,12 @@
 `astrbot_plugin_pm_music` 的 MCP 服務原本只綁定 `127.0.0.1`，只有本機能連。
 這份說明是如何讓**其他電腦／其他人**連進來的設定與注意事項。
 
-> **目前狀態：只開區網（2026-12-03）**
+> **目前狀態（2026-12-03）**
 >
 > - 服務執行中：`0.0.0.0:25565`，有 Bearer token
 > - 區網網址：`http://<你的內網IP>:25565/mcp`
-> - 公網 `<你的公網IP>:25565`：**不通**（分享器 `<分享器IP>` 沒有做 port forwarding）
-> - 要開到 Internet 的話，請看第 3、5 節；不想碰分享器就用 Cloudflare Tunnel
+> - 外網路徑：ngrok `https://reverend-imprudent-available.ngrok-free.dev/mcp` ✅（見第 9 節）
+> - 直連公網 `<你的公網IP>:25565`：**不通**（分享器 `<分享器IP>` 沒有做 port forwarding）
 
 ---
 
@@ -208,6 +208,9 @@ http://<你的-tailscale-ip>:25565/mcp
 | Client 連上但工具叫不出來 | 確認 client 有送 `Accept: application/json, text/event-stream` |
 | 啟動就說「拒絕啟動」 | `MCP_HOST=0.0.0.0` 但沒設 `MCP_AUTH_TOKEN` |
 | 想關掉對外服務 | `Stop-Process -Id (Get-Content logs\public_mcp.pid)` 或關掉前景視窗 |
+| ngrok：`ERR_NGROK_121` agent too old | winget 版（3.3.1）太舊，改用 `%LOCALAPPDATA%\Programs\ngrok\ngrok.exe` |
+| ngrok：`ERR_NGROK_4018` not authenticated | 先 `ngrok config add-authtoken <token>` |
+| ngrok 網址打開是警告頁 | 免費方案對瀏覽器流量會插頁，點 Visit Site，或加 `ngrok-skip-browser-warning: true` |
 
 ---
 
@@ -218,3 +221,74 @@ http://<你的-tailscale-ip>:25565/mcp
 
 兩者是**兩個獨立 process**，互不影響。對外那只讀同一份 `data/music_index`，
 所以更新索引後兩邊都會拿到新資料（要重啟 process 才會重讀）。
+
+---
+
+## 9. ngrok 通道（目前對外方式）
+
+社群網路常擋 inbound 或沒法設定分享器，所以改用 ngrok 反向通道：
+由本機主動連出去，不需要分享器開 port。
+
+### 目前設定
+
+| 項目 | 值 |
+| --- | --- |
+| 對外網址 | `https://reverend-imprudent-available.ngrok-free.dev/mcp` |
+| 健康檢查 | `https://reverend-imprudent-available.ngrok-free.dev/healthz` |
+| 本機目標 | `http://localhost:25565`（`start_public_mcp.ps1` 那個服務） |
+| 傳輸 | HTTPS（ngrok 邊緣終結 TLS） |
+| 驗證 | 仍需 Bearer token |
+
+### 啟動
+
+要**兩個 process**一起跑：
+
+```powershell
+cd C:\Users\STU\Documents\預設專案\astrbot_plugin_pm_music
+
+# 1) MCP 服務（有 token 保護）
+.\start_public_mcp.ps1 -Background
+
+# 2) ngrok 通道（含固定網域）
+.\start_ngrok.ps1 -Background
+```
+
+停止：
+
+```powershell
+Stop-Process -Id (Get-Content .\logs\ngrok.pid)
+Stop-Process -Id (Get-Content .\logs\public_mcp.pid)
+```
+
+ngrok 的即時請求記錄：<http://127.0.0.1:4040>
+
+### Client 設定
+
+```jsonc
+{
+  "mcp": {
+    "servers": {
+      "astrbot-pm-music": {
+        "type": "remote",
+        "url": "https://reverend-imprudent-available.ngrok-free.dev/mcp",
+        "headers": {
+          "Authorization": "Bearer <token>",
+          "ngrok-skip-browser-warning": "true"
+        }
+      }
+    }
+  }
+}
+```
+
+### 注意事項
+
+- **免費方案的瀏覽器警告頁**：用瀏覽器開 `/healthz` 會先看到 ngrok 的
+  「You are about to visit…」頁面，點 `Visit Site` 即可。MCP client 送的是
+  `Accept: application/json, text/event-stream`，不會被插頁；若遇到，加
+  `ngrok-skip-browser-warning: true` 標頭。
+- **agent 版本**：winget 安裝的是 `3.3.1`，ngrok 伺服器已拒絕，改用
+  `%LOCALAPPDATA%\Programs\ngrok\ngrok.exe`（3.39.13）。`start_ngrok.ps1` 會自動優先用這個。
+- **authtoken** 存在 `%LOCALAPPDATA%\ngrok\ngrok.yml`，是帳號憑證，不要外流。
+- 免費方案的流量與連線數有上限，超量會斷線；長期使用建議付費方案或 Cloudflare Tunnel。
+- ngrok 只負責「通道」，**不會**取代 token；沒有 token 一樣是 `401`。
