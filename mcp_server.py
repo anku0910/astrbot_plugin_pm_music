@@ -1,12 +1,19 @@
 r"""
-astrbot_plugin_pm_music  ->  本機 MCP 工具 (Streamable HTTP)
+astrbot_plugin_pm_music  ->  MCP 工具 (Streamable HTTP)
 
 直接重用原始專案 main.py 中的 MusicIndex / 翻譯 / 檢索邏輯，不修改既有檔案。
-僅在本機以 Streamable HTTP 對外提供 MCP 工具，預設 http://127.0.0.1:5002/mcp。
 
-使用方式（由使用者執行，本代理人不自行啟動服務）：
-    cd astrbot_plugin_pm_music-main
-    .\.venv\Scripts\python.exe mcp_server.py
+兩種啟動模式：
+  1) 本機（預設）：只綁 127.0.0.1，不需要密碼。
+         .\.venv\Scripts\python.exe mcp_server.py
+         -> http://127.0.0.1:5002/mcp
+
+  2) 對外（LAN / Internet）：綁 0.0.0.0，且必須提供 Bearer token。
+         $env:MCP_HOST="0.0.0.0"; $env:MCP_PORT="25565";
+         $env:MCP_AUTH_TOKEN="<很長很亂的密碼>"; .\.venv\Scripts\python.exe mcp_server.py
+         -> http://<你的IP>:25565/mcp
+
+安全規則：只要 MCP_HOST 不是 loopback 且沒有設定 MCP_AUTH_TOKEN，程式會直接拒絕啟動。
 """
 from __future__ import annotations
 
@@ -170,11 +177,65 @@ def _retrieve(keywords: list[str], limit: int) -> list[dict]:
     return out
 
 
+_BRACKETS = re.compile(r"[\(\[\{][^)\]\}]*[\)\]\}]")
+_VERSION_WORDS = re.compile(r"\b(old version|instrumental|remix|ver\.?|version)\b", re.I)
+
+
+def _series_key(title: str) -> str:
+    """曲名正規化成「系列鍵」：去括號註記、版本字樣、結尾編號/階段字母。"""
+    t = _BRACKETS.sub(" ", title.lower())
+    t = _VERSION_WORDS.sub(" ", t)
+    t = re.sub(r"\s+", " ", t).strip()
+    t = re.sub(r"\s+[a-z]?\d+$", "", t)
+    t = re.sub(r"\s+[a-z]$", "", t)
+    t = re.sub(r"\s+", " ", t).strip(" -–—:·")
+    return t
+
+
+def _sections(tracks: list[dict], related_limit: int = 8) -> dict:
+    """把檢索結果分成 主結果 / 同系列 / 接近的（同歌單）。"""
+    if not tracks:
+        return {"primary": None, "same_series": [], "related": []}
+    primary = tracks[0]
+    key = _series_key(primary["title"])
+    seen = {primary["video_id"]}
+    same_series: list[dict] = []
+    # 同系列：直接掃全索引，避免檢索筆數不足時漏掉 Theme 2/3、Old Version
+    for t in getattr(_INDEX, "tracks", []):
+        if t.video_id in seen:
+            continue
+        if _series_key(t.title) == key:
+            seen.add(t.video_id)
+            same_series.append(_norm_track(t, "同系列"))
+    for t in tracks[1:]:
+        if t["video_id"] in seen:
+            continue
+        if _series_key(t["title"]) == key:
+            seen.add(t["video_id"])
+            same_series.append(t)
+    # 接近的：先放本次檢索的其他命中，再用同歌單補滿
+    related: list[dict] = []
+    for t in tracks[1:]:
+        if t["video_id"] in seen or len(related) >= related_limit:
+            continue
+        seen.add(t["video_id"])
+        related.append(t)
+    for t in getattr(_INDEX, "tracks", []):
+        if len(related) >= related_limit:
+            break
+        if t.playlist != primary["playlist"] or t.video_id in seen:
+            continue
+        seen.add(t.video_id)
+        related.append(_norm_track(t, "同歌單相近"))
+    return {"primary": primary, "same_series": same_series, "related": related}
+
+
 @server.tool(
     name="music_search",
     description="搜尋 Project Moon 三部曲（腦葉公司、廢墟圖書館、邊獄巴士、Mili）的官方 OST。"
     " 支援關鍵字或自然語言（例如：Mili、圖書館大廳、Ricardo、悲傷療癒）。"
-    " 回傳曲目標題、YouTube 連結、所屬歌單與 video_id。"
+    " 回傳分組結果：primary（主結果）、same_series（同系列：Theme 1/2/3、Old Version、Instrumental）、"
+    "related（接近的：同歌單其他曲目），每筆含標題、YouTube 連結、歌單、video_id。"
     " 當使用者想找歌曲、OST、戰鬥音樂、場景音樂時使用。",
 )
 def music_search(query: str, limit: int = 10) -> dict:
@@ -189,7 +250,7 @@ def music_search(query: str, limit: int = 10) -> dict:
     direct = _INDEX.search(q)
     if direct:
         tracks = [_norm_track(t, "精確匹配") for t in direct[:limit]]
-        return {"query": q, "count": len(tracks), "tracks": tracks, "mode": "exact"}
+        return {"query": q, "count": len(tracks), "mode": "exact", **_sections(tracks)}
 
     # 退回：原始 get_tracks_for_search + 中英權杖展開
     en = translate_query_to_english(q)
@@ -201,72 +262,263 @@ def music_search(query: str, limit: int = 10) -> dict:
             t = _INDEX.by_vid.get(vid)
             if t:
                 results.append(_norm_track(t, "詞袋語意兜底"))
-    return {"query": q, "count": len(results[:limit]), "tracks": results[:limit], "mode": "hybrid-lite"}
+    return {"query": q, "count": len(results[:limit]), "mode": "hybrid-lite", **_sections(results[:limit])}
 
 
 @server.tool(
     name="music_recommend",
     description="依心情／場景推薦 Project Moon OST（例如：深夜獨處、專注寫代碼、悲傷療癒、戰鬥熱血）。"
-    " 回傳曲目與推薦理由。當使用者想依氛圍找音樂時使用。",
+    " 回傳 primary（主推薦）、same_series（同系列）、related（接近的）三組曲目與推薦理由。"
+    " 當使用者想依氛圍找音樂時使用。",
 )
 def music_recommend(mood: str, limit: int = 10) -> dict:
     """複用原始檢索管線以心情/場景關鍵字回傳推薦曲目。"""
     if not mood or not mood.strip():
-        return {"mood": mood, "count": 0, "tracks": [], "mode": "empty"}
+        return {"mood": mood, "count": 0, "primary": None, "same_series": [], "related": [], "mode": "empty"}
     m = mood.strip()
     en = translate_query_to_english(m)
     keywords = list(dict.fromkeys([m, en] + _tokens(en)))
     results = _retrieve(keywords, limit)
     for r in results:
         r["reason"] = f"心情/場景推薦：{m}"
-    return {"mood": m, "count": len(results[:limit]), "tracks": results[:limit], "mode": "recommend"}
+    picked = results[:limit]
+    return {"mood": m, "count": len(picked), "mode": "recommend", **_sections(picked)}
 
 
 # ---------------------------------------------------------------------------
-# 5. Streamable HTTP 入口（由使用者執行；本代理人不自行啟動）
-#    預設 http://127.0.0.1:5002/mcp；若 5002 被佔用，自動遞迴尋找可用本機埠。
+# 5. Streamable HTTP 入口
+#    預設只綁 loopback（127.0.0.1:5002），只有本機能連線。
+#    要對外時設定 MCP_HOST / MCP_PORT，並「必須」設定 MCP_AUTH_TOKEN；
+#    沒有 token 的對外綁定會被拒絕啟動，避免把無驗證的服務暴露到網路上。
 # ---------------------------------------------------------------------------
-def _find_free_port(start: int = 5002, ceiling: int = 5100) -> int:
+HOST = (os.environ.get("MCP_HOST") or "127.0.0.1").strip()
+PORT = int(os.environ.get("MCP_PORT") or "5002")
+PORT_EXPLICIT = "MCP_PORT" in os.environ and bool(os.environ["MCP_PORT"].strip())
+AUTH_TOKEN = (os.environ.get("MCP_AUTH_TOKEN") or "").strip()
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+IS_PUBLIC = HOST not in LOOPBACK_HOSTS
+
+
+def _find_free_port(start: int, ceiling: int, host: str) -> int:
     import socket
 
+    bind_host = "127.0.0.1" if host in LOOPBACK_HOSTS else "0.0.0.0"
     for port in range(start, ceiling + 1):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
-                s.bind(("127.0.0.1", port))
+                s.bind((bind_host, port))
                 return port
             except OSError:
                 continue
     raise RuntimeError(f"找不到可用本機埠（範圍 {start}~{ceiling}）")
 
 
+class _BearerAuthMiddleware:
+    """純 ASGI 中介層：Bearer token 驗證 + 極簡流量限制 + /healthz。
+
+    接受的憑證（任一即可）：
+      Authorization: Bearer <token>
+      X-API-Key: <token>
+      ?token=<token>   （給只能填 URL 的客戶端；token 會出現在日誌，較不安全）
+    """
+
+    WINDOW_SECONDS = 60.0
+    MAX_REQUESTS = 180
+    HEALTH_PATHS = {"/healthz", "/health"}
+
+    def __init__(self, app, token: str):
+        self.app = app
+        self.token = token
+        self._hits: dict[str, list[float]] = {}
+
+    # -- helpers ---------------------------------------------------------
+    @staticmethod
+    def _header(scope, name: bytes) -> str:
+        for key, value in scope.get("headers", []):
+            if key.lower() == name:
+                return value.decode("latin-1")
+        return ""
+
+    def _query_token(self, scope) -> str:
+        qs = scope.get("query_string", b"").decode("latin-1")
+        for part in qs.split("&"):
+            key, _, value = part.partition("=")
+            if key == "token" and value:
+                from urllib.parse import unquote_plus
+
+                return unquote_plus(value)
+        return ""
+
+    def _client_ip(self, scope) -> str:
+        forwarded = self._header(scope, b"x-forwarded-for")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+        client = scope.get("client")
+        return client[0] if client else "unknown"
+
+    def _rate_limited(self, ip: str) -> bool:
+        import time
+
+        now = time.monotonic()
+        bucket = [t for t in self._hits.get(ip, []) if now - t < self.WINDOW_SECONDS]
+        bucket.append(now)
+        self._hits[ip] = bucket
+        # 偶爾清掉過期資料，避免長期執行時字典無限成長
+        if len(self._hits) > 512:
+            self._hits = {
+                k: [t for t in v if now - t < self.WINDOW_SECONDS]
+                for k, v in self._hits.items()
+            }
+            self._hits = {k: v for k, v in self._hits.items() if v}
+        return len(bucket) > self.MAX_REQUESTS
+
+    async def _send_json(self, send, status: int, payload: dict, extra_headers=None):
+        import json as _json
+
+        body = _json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        headers = [
+            (b"content-type", b"application/json; charset=utf-8"),
+            (b"content-length", str(len(body)).encode()),
+            (b"cache-control", b"no-store"),
+        ]
+        headers.extend(extra_headers or [])
+        await send({"type": "http.response.start", "status": status, "headers": headers})
+        await send({"type": "http.response.body", "body": body})
+
+    # -- ASGI ------------------------------------------------------------
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        path = scope.get("path", "/")
+
+        if path in self.HEALTH_PATHS:
+            await self._send_json(send, 200, {"status": "ok", "server": SERVER_NAME})
+            return
+
+        if scope.get("method") == "OPTIONS":
+            await self._send_json(
+                send,
+                204,
+                {},
+                [
+                    (b"access-control-allow-origin", b"*"),
+                    (b"access-control-allow-headers", b"authorization, content-type, x-api-key, mcp-session-id, mcp-protocol-version"),
+                    (b"access-control-allow-methods", b"GET, POST, DELETE, OPTIONS"),
+                ],
+            )
+            return
+
+        ip = self._client_ip(scope)
+        if self._rate_limited(ip):
+            await self._send_json(send, 429, {"error": "too_many_requests"}, [(b"retry-after", b"60")])
+            return
+
+        auth = self._header(scope, b"authorization").strip()
+        api_key = self._header(scope, b"x-api-key").strip()
+        supplied = ""
+        if auth.lower().startswith("bearer "):
+            supplied = auth[7:].strip()
+        elif api_key:
+            supplied = api_key
+        else:
+            supplied = self._query_token(scope)
+
+        import hmac
+
+        if not supplied or not hmac.compare_digest(supplied, self.token):
+            await self._send_json(
+                send,
+                401,
+                {"error": "unauthorized", "hint": "Authorization: Bearer <token>"},
+                [(b"www-authenticate", b'Bearer realm="astrbot-pm-music"')],
+            )
+            return
+
+        await self.app(scope, receive, send)
+
+
+def _lan_ip() -> str:
+    import socket
+
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("8.8.8.8", 80))
+            return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+
+
 async def _amain():
-    port = _find_free_port(5002, 5100)
-    url = f"http://127.0.0.1:{port}/mcp"
-    # 寫回供操作卡 / OpenCode 設定參考（僅紀錄實際可用 URL，不改既有設定檔）
-    cfg_path = _HERE / "mcp_config.json"
-    cfg_path.write_text(
-        json.dumps(
-            {"url": url, "port": port, "path": "/mcp", "sdk": "mcp 2.3.0", "server": SERVER_NAME},
-            ensure_ascii=False,
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
+    if IS_PUBLIC and not AUTH_TOKEN:
+        raise SystemExit(
+            "[MCP] 拒絕啟動：MCP_HOST 設為對外位址時必須同時設定 MCP_AUTH_TOKEN。\n"
+            "      例如：$env:MCP_AUTH_TOKEN=\"$(python -c \"import secrets;print(secrets.token_urlsafe(32))\")"
+        )
+    if AUTH_TOKEN and len(AUTH_TOKEN) < 16:
+        raise SystemExit("[MCP] 拒絕啟動：MCP_AUTH_TOKEN 太短，請至少使用 16 個字元。")
+
+    if PORT_EXPLICIT:
+        port = PORT
+    else:
+        port = _find_free_port(5002, 5100, HOST)
+
+    scheme = "http"
+    local_url = f"{scheme}://127.0.0.1:{port}/mcp"
+    lan_url = f"{scheme}://{_lan_ip()}:{port}/mcp"
+    public_url = f"{scheme}://<你的公網IP或網域>:{port}/mcp"
+
+    # 只有本機模式才回寫 mcp_config.json，避免對外實例蓋掉本機設定
+    if not IS_PUBLIC:
+        cfg_path = _HERE / "mcp_config.json"
+        cfg_path.write_text(
+            json.dumps(
+                {"url": local_url, "port": port, "path": "/mcp", "sdk": "mcp 2.3.0", "server": SERVER_NAME},
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+
+    auth_state = "Bearer token（已啟用）" if AUTH_TOKEN else "無（僅限 loopback）"
     print(f"[MCP] 伺服器：{SERVER_NAME}")
     print(f"[MCP] SDK：mcp 2.3.0 (MCPServer / Streamable HTTP)")
-    print(f"[MCP] URL：{url}")
-    print(f"[MCP] 工具：music_search, music_recommend")
+    print(f"[MCP] 綁定：{HOST}:{port}")
+    print(f"[MCP] 認證：{auth_state}")
+    if IS_PUBLIC:
+        print(f"[MCP] 本機測試：{local_url}")
+        print(f"[MCP] 區網 URL：{lan_url}")
+        print(f"[MCP] 對外 URL：{public_url}")
+        print(f"[MCP] 健康檢查：http://127.0.0.1:{port}/healthz")
+        print("[MCP] 提醒：直接暴露 Internet 時流量未加密，token 可能被攔截；")
+        print("[MCP]       建議改用 Cloudflare Tunnel / Tailscale 或加上 HTTPS 反向代理。")
+    else:
+        print(f"[MCP] URL：{local_url}")
+        print(f"[MCP] 工具：music_search, music_recommend")
     print(f"[MCP] 索引：{_HERE / 'data' / 'music_index'}（{len(_INDEX.tracks)} 首，{len(_INDEX.playlists)} 歌單）")
-    print("[MCP] 請用 MCP Client（如 Inspector）連線上述 URL 使用。")
-    # 本服務只綁定 loopback（127.0.0.1），關閉 DNS 重繫綁保護，
-    # 避免部分 MCP Client / Inspector 代理送出的 Host 標頭不含埠而被擋成 HTTP 421。
-    await server.run_streamable_http_async(
-        host="127.0.0.1",
-        port=port,
+
+    import uvicorn
+
+    app = server.streamable_http_app(
         streamable_http_path="/mcp",
         transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+        host=HOST,
     )
+    if AUTH_TOKEN:
+        app = _BearerAuthMiddleware(app, AUTH_TOKEN)
+
+    config = uvicorn.Config(
+        app,
+        host=HOST,
+        port=port,
+        log_level="info",
+        access_log=IS_PUBLIC,
+        proxy_headers=True,
+        forwarded_allow_ips="127.0.0.1",
+    )
+    await uvicorn.Server(config).serve()
 
 
 def main_entry():

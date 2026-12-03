@@ -16,3 +16,7 @@ data/music_index/cache/*.json
 .DS_Store
 Thumbs.db
 .env
+
+# MCP 對外服務的本機執行檔與 secret
+mcp_public_token.txt
+logs/
