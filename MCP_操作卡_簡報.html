@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Moon OST 音樂搜尋 MCP｜HTML 簡報</title>
+<style>
+  :root{
+    --paper:#fbfaf4;
+    --paper-2:#f2efe6;
+    --ink:#232323;
+    --ink-soft:#4b4b48;
+    --muted:#70706a;
+    --blue:#2f5d9f;
+    --blue-2:#1f447a;
+    --blue-soft:#dbe8f7;
+    --red:#b4483b;
+    --red-soft:#f7dfda;
+    --green:#3d7a56;
+    --green-soft:#dcecdf;
+    --yellow:#f1cf5a;
+    --yellow-soft:#fff3bf;
+    --line:#2a2a2a;
+    --card:#fffefb;
+    --shadow:5px 5px 0 rgba(35,35,35,.13);
+    --shadow-sm:3px 3px 0 rgba(35,35,35,.11);
+    --radius:16px;
+    --font:"Segoe UI","Microsoft JhengHei","Noto Sans TC","PingFang TC",system-ui,sans-serif;
+    --display:"Arial","Helvetica Neue","Segoe UI","Microsoft JhengHei","Noto Sans TC",sans-serif;
+    --mono:"Cascadia Code","Consolas","SFMono-Regular",monospace;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    overflow:hidden;
+    color:var(--ink);
+    font-family:var(--font);
+    -webkit-font-smoothing:antialiased;
+    background-color:var(--paper);
+    background-image:
+      radial-gradient(rgba(35,35,35,.055) 1px, transparent 1px),
+      linear-gradient(180deg, rgba(47,93,159,.045), transparent 30%),
+      radial-gradient(900px 600px at 100% 100%, rgba(241,207,90,.16), transparent 70%);
+    background-size:26px 26px, 100% 100%, 100% 100%;
+  }
+
+  body::before{
+    content:"";
+    position:fixed;
+    inset:14px;
+    border:2px solid rgba(35,35,35,.12);
+    border-radius:24px;
+    pointer-events:none;
+    z-index:1;
+  }
+
+  body::after{
+    content:"";
+    position:fixed;
+    top:-80px;
+    right:-70px;
+    width:340px;
+    height:240px;
+    border-radius:50%;
+    background:radial-gradient(closest-side, rgba(47,93,159,.12), transparent 72%);
+    transform:rotate(-12deg);
+    pointer-events:none;
+    z-index:1;
+  }
+
+  .deck{
+    position:relative;
+    width:100%;
+    height:100%;
+    z-index:2;
+  }
+
+  .slide{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    padding:clamp(24px,3.4vw,56px) clamp(26px,4.2vw,78px) clamp(84px,11vh,112px);
+    opacity:0;
+    visibility:hidden;
+    transform:translateY(14px) rotate(.15deg);
+    transition:opacity .34s ease, transform .34s ease, visibility .34s;
+    pointer-events:none;
+    overflow:hidden;
+  }
+
+  .slide.active{
+    opacity:1;
+    visibility:visible;
+    transform:none;
+    pointer-events:auto;
+  }
+
+  .inner{
+    width:min(1220px,100%);
+    margin:0 auto;
+    position:relative;
+  }
+
+  .topline{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:18px;
+    margin-bottom:clamp(18px,2.5vw,30px);
+    padding-bottom:12px;
+    border-bottom:2px dashed rgba(35,35,35,.24);
+  }
+
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:11px;
+    font-family:var(--display);
+    font-size:.86rem;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--blue-2);
+    white-space:nowrap;
+  }
+
+  .brand-mark{
+    width:12px;
+    height:12px;
+    border:2px solid var(--blue);
+    transform:rotate(-8deg);
+    background:var(--yellow-soft);
+    box-shadow:2px 2px 0 rgba(35,35,35,.12);
+  }
+
+  .section-label{
+    font-family:var(--mono);
+    font-size:.72rem;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--muted);
+    text-align:right;
+  }
+
+  .kicker{
+    display:inline-flex;
+    align-items:center;
+    gap:9px;
+    margin-bottom:16px;
+    padding:7px 12px;
+    border:2px solid var(--ink);
+    border-radius:12px 6px 14px 8px;
+    background:var(--yellow-soft);
+    color:var(--ink);
+    font-family:var(--display);
+    font-size:.76rem;
+    letter-spacing:.09em;
+    text-transform:uppercase;
+    transform:rotate(-.6deg);
+    box-shadow:var(--shadow-sm);
+  }
+
+  .kicker::before{
+    content:"";
+    width:8px;
+    height:8px;
+    border-radius:2px;
+    background:var(--blue);
+    transform:rotate(-12deg);
+  }
+
+  h1,h2,h3,p{margin:0}
+  h1{
+    font-family:var(--display);
+    font-size:clamp(2.9rem,6.3vw,5.4rem);
+    line-height:1.06;
+    letter-spacing:-.025em;
+    font-weight:700;
+    color:var(--ink);
+    text-decoration:underline;
+    text-decoration-color:rgba(241,207,90,.92);
+    text-decoration-thickness:.16em;
+    text-underline-offset:.08em;
+    text-wrap:balance;
+  }
+
+  h2{
+    font-family:var(--display);
+    font-size:clamp(2rem,3.8vw,3.25rem);
+    line-height:1.16;
+    letter-spacing:-.015em;
+    font-weight:700;
+    color:var(--ink);
+    text-wrap:balance;
+  }
+
+  h3{
+    font-family:var(--display);
+    font-size:clamp(1.02rem,1.45vw,1.28rem);
+    line-height:1.3;
+    font-weight:700;
+    color:var(--blue-2);
+    letter-spacing:.01em;
+  }
+
+  .subtitle{
+    margin-top:18px;
+    max-width:860px;
+    font-size:clamp(1.06rem,1.65vw,1.42rem);
+    line-height:1.68;
+    color:var(--ink-soft);
+    font-weight:400;
+  }
+
+  .lead{
+    margin-top:14px;
+    max-width:940px;
+    font-size:clamp(1rem,1.28vw,1.16rem);
+    line-height:1.72;
+    color:var(--muted);
+  }
+
+  .accent{color:var(--blue-2)}
+  .muted{color:var(--muted)}
+  .small{font-size:.86rem;line-height:1.55}
+  .mono{font-family:var(--mono)}
+  .nowrap{white-space:nowrap}
+  .mt-18{margin-top:18px}
+  .mt-24{margin-top:24px}
+  .mt-30{margin-top:30px}
+
+  .stat-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:14px;
+    margin-top:34px;
+  }
+
+  .stat{
+    position:relative;
+    min-width:150px;
+    padding:18px 18px 14px;
+    border:2px solid var(--ink);
+    border-radius:14px 8px 16px 10px / 10px 16px 8px 14px;
+    background:var(--yellow-soft);
+    box-shadow:var(--shadow-sm);
+    transform:rotate(-.45deg);
+  }
+
+  .stat:nth-child(even){
+    background:#fff;
+    transform:rotate(.45deg);
+  }
+
+  .stat::before{
+    content:"";
+    position:absolute;
+    top:-9px;
+    left:50%;
+    width:42px;
+    height:13px;
+    border:1px solid rgba(47,93,159,.18);
+    background:rgba(47,93,159,.16);
+    transform:translateX(-50%) rotate(-2deg);
+  }
+
+  .stat .num{
+    display:block;
+    font-family:var(--display);
+    font-size:clamp(1.65rem,2.8vw,2.35rem);
+    line-height:1;
+    font-weight:700;
+    color:var(--blue-2);
+    letter-spacing:-.02em;
+  }
+
+  .stat .label{
+    display:block;
+    margin-top:7px;
+    font-size:.76rem;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+
+  .grid-2,.grid-3{
+    display:grid;
+    gap:16px;
+    margin-top:26px;
+  }
+  .grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+  .card{
+    position:relative;
+    padding:22px 20px 18px;
+    border:2px solid var(--ink);
+    border-radius:14px 9px 16px 10px / 10px 16px 9px 14px;
+    background:var(--card);
+    box-shadow:var(--shadow);
+    transform:rotate(-.18deg);
+    overflow:hidden;
+  }
+
+  .card:nth-child(even){transform:rotate(.22deg)}
+
+  .card::before{
+    content:"";
+    position:absolute;
+    left:0;
+    top:0;
+    width:5px;
+    height:100%;
+    background:var(--blue);
+    opacity:.85;
+  }
+
+  .card p{
+    margin-top:9px;
+    font-size:clamp(.91rem,1.06vw,1rem);
+    line-height:1.7;
+    color:var(--ink-soft);
+  }
+
+  .card .tag{
+    display:inline-block;
+    margin-top:12px;
+    padding:4px 8px;
+    border:1.5px dashed var(--ink);
+    border-radius:7px;
+    background:var(--yellow-soft);
+    color:var(--blue-2);
+    font-family:var(--mono);
+    font-size:.72rem;
+    letter-spacing:.02em;
+  }
+
+  .card.gold::before{background:var(--blue)}
+  .card.cyan::before{background:var(--green)}
+  .card.red::before{background:var(--red)}
+
+  .bullets{
+    margin:22px 0 0;
+    padding:0;
+    list-style:none;
+    display:grid;
+    gap:12px;
+  }
+
+  .bullets li{
+    position:relative;
+    padding-left:22px;
+    font-size:clamp(.96rem,1.18vw,1.1rem);
+    line-height:1.65;
+    color:var(--ink-soft);
+  }
+
+  .bullets li::before{
+    content:"";
+    position:absolute;
+    left:0;
+    top:.58em;
+    width:8px;
+    height:8px;
+    border:2px solid var(--blue);
+    transform:rotate(-8deg);
+    background:var(--yellow-soft);
+  }
+
+  .table-wrap{
+    margin-top:24px;
+    border:2px solid var(--ink);
+    border-radius:14px 9px 16px 10px / 10px 16px 9px 14px;
+    overflow:hidden;
+    background:#fff;
+    box-shadow:var(--shadow);
+  }
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:clamp(.82rem,1.02vw,.96rem);
+  }
+
+  th,td{
+    padding:11px 14px;
+    text-align:left;
+    vertical-align:top;
+    border-bottom:1px dashed rgba(35,35,35,.22);
+  }
+
+  th{
+    background:var(--blue-soft);
+    color:var(--ink);
+    font-family:var(--display);
+    font-size:.78rem;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    font-weight:700;
+    border-bottom:2px solid var(--ink);
+  }
+
+  tr:last-child td{border-bottom:0}
+
+  td{
+    color:var(--ink-soft);
+    line-height:1.5;
+  }
+
+  td code, .inline-code{
+    font-family:var(--mono);
+    font-size:.9em;
+    color:var(--blue-2);
+    background:var(--blue-soft);
+    border:1px solid rgba(47,93,159,.24);
+    border-radius:5px;
+    padding:1px 5px;
+  }
+
+  .flow{
+    display:grid;
+    gap:10px;
+    margin-top:24px;
+  }
+
+  .flow-row{
+    display:grid;
+    grid-template-columns:172px 1fr;
+    gap:14px;
+    align-items:center;
+  }
+
+  .flow-label{
+    font-size:.72rem;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--blue);
+    font-family:var(--mono);
+  }
+
+  .flow-node{
+    padding:13px 16px;
+    border:2px solid var(--ink);
+    border-radius:12px 7px 14px 8px / 8px 14px 7px 12px;
+    background:#fff;
+    color:var(--ink-soft);
+    font-size:clamp(.86rem,1vw,.96rem);
+    line-height:1.5;
+    box-shadow:var(--shadow-sm);
+  }
+
+  .flow-node strong{color:var(--ink)}
+
+  .arrow-down{
+    height:14px;
+    margin-left:186px;
+    border-left:2px dashed var(--ink);
+    position:relative;
+  }
+
+  .arrow-down::after{
+    content:"";
+    position:absolute;
+    left:-5px;
+    bottom:-1px;
+    width:8px;
+    height:8px;
+    border-right:2px solid var(--ink);
+    border-bottom:2px solid var(--ink);
+    transform:rotate(45deg);
+  }
+
+  .code{
+    margin-top:20px;
+    padding:17px 18px;
+    border:2px solid var(--ink);
+    border-radius:12px 8px 14px 9px / 9px 14px 8px 12px;
+    background:#eef3fa;
+    box-shadow:var(--shadow-sm);
+    overflow:hidden;
+  }
+
+  .code pre{
+    margin:0;
+    white-space:pre-wrap;
+    word-break:break-word;
+    font-family:var(--mono);
+    font-size:clamp(.72rem,.94vw,.84rem);
+    line-height:1.62;
+    color:#1f3a5f;
+  }
+
+  .code .c{color:#7b8798}
+  .code .k{color:var(--red)}
+  .code .s{color:var(--green)}
+
+  .note{
+    margin-top:20px;
+    padding:14px 17px;
+    border:2px solid var(--ink);
+    border-radius:10px 14px 8px 12px / 12px 8px 14px 10px;
+    background:var(--yellow-soft);
+    color:var(--ink-soft);
+    font-size:clamp(.85rem,1vw,.96rem);
+    line-height:1.65;
+    box-shadow:var(--shadow-sm);
+    transform:rotate(-.18deg);
+  }
+
+  .note strong{color:var(--ink)}
+
+  .warning{
+    border-color:var(--red);
+    background:var(--red-soft);
+  }
+
+  .warning strong{color:var(--red)}
+
+  .chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-top:14px;
+  }
+
+  .chip{
+    padding:5px 9px;
+    border:1.5px dashed var(--ink);
+    border-radius:7px;
+    background:#fff;
+    color:var(--blue-2);
+    font-family:var(--mono);
+    font-size:.72rem;
+  }
+
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    padding:5px 9px;
+    border:2px solid var(--green);
+    border-radius:999px;
+    background:var(--green-soft);
+    color:var(--green);
+    font-size:.74rem;
+    letter-spacing:.03em;
+    white-space:nowrap;
+  }
+
+  .badge::before{
+    content:"";
+    width:7px;
+    height:7px;
+    border-radius:50%;
+    background:var(--green);
+  }
+
+  .badge.off{
+    border-color:var(--red);
+    background:var(--red-soft);
+    color:var(--red);
+  }
+  .badge.off::before{background:var(--red)}
+
+  .two-col{
+    display:grid;
+    grid-template-columns:1.05fr .95fr;
+    gap:clamp(20px,3.2vw,46px);
+    align-items:start;
+    margin-top:26px;
+  }
+
+  .semantic-layout{
+    display:grid;
+    grid-template-columns:minmax(240px,.62fr) minmax(0,1.38fr);
+    gap:clamp(22px,3vw,44px);
+    align-items:start;
+    margin-top:22px;
+  }
+
+  .semantic-intro .kicker{margin-bottom:14px}
+  .semantic-intro h2{font-size:clamp(1.7rem,3vw,2.6rem);line-height:1.14}
+  .semantic-intro .lead{max-width:none;margin-top:16px}
+  .semantic-layout .grid-2{margin-top:0;gap:14px}
+
+  .three-col{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:16px;
+    margin-top:26px;
+  }
+
+  .build-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+  .step{
+    position:relative;
+    padding:20px 18px 18px;
+    border:2px solid var(--ink);
+    border-radius:14px 8px 16px 9px / 9px 16px 8px 14px;
+    background:#fff;
+    box-shadow:var(--shadow-sm);
+    transform:rotate(-.15deg);
+  }
+
+  .step:nth-child(even){transform:rotate(.18deg)}
+
+  .step .n{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:32px;
+    height:32px;
+    border:2px solid var(--ink);
+    border-radius:50%;
+    color:var(--blue-2);
+    background:var(--yellow-soft);
+    font-family:var(--mono);
+    font-size:.78rem;
+    margin-bottom:12px;
+  }
+
+  .step h3{font-size:1.02rem}
+  .step p{
+    margin-top:8px;
+    font-size:.86rem;
+    line-height:1.62;
+    color:var(--muted);
+  }
+
+  .step code{
+    display:inline-block;
+    margin-top:10px;
+    font-family:var(--mono);
+    font-size:.72rem;
+    color:var(--blue-2);
+    word-break:break-all;
+  }
+
+  .compare{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+    margin-top:22px;
+  }
+
+  .compare .card{padding:17px 18px}
+  .compare h3{font-size:.95rem}
+  .compare p{font-size:.84rem}
+
+  .center{text-align:center}
+
+  .cover .inner{width:min(1240px,100%)}
+
+  .cover h1{
+    max-width:1050px;
+    font-size:clamp(3rem,6.7vw,5.9rem);
+  }
+
+  .cover .subtitle{
+    max-width:800px;
+    font-size:clamp(1.08rem,1.55vw,1.35rem);
+  }
+
+  .cover-line{
+    width:110px;
+    height:4px;
+    margin:28px 0 0;
+    border-radius:99px;
+    background:var(--blue);
+    transform:rotate(-1deg);
+  }
+
+  .cover-meta{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:30px;
+  }
+
+  .cover-meta span{
+    padding:7px 11px;
+    border:1.5px dashed var(--ink);
+    border-radius:7px;
+    background:#fff;
+    color:var(--ink-soft);
+    font-family:var(--mono);
+    font-size:.75rem;
+  }
+
+  .quote{
+    margin-top:30px;
+    padding:20px 24px;
+    border:2px solid var(--ink);
+    border-left:8px solid var(--blue);
+    border-radius:8px 14px 10px 12px;
+    background:linear-gradient(90deg, rgba(219,232,247,.75), rgba(255,255,255,.5));
+    box-shadow:var(--shadow-sm);
+    font-family:var(--display);
+    font-size:clamp(1.15rem,1.7vw,1.5rem);
+    line-height:1.65;
+    color:var(--ink);
+    max-width:900px;
+  }
+
+  .quote em{
+    font-style:normal;
+    color:var(--blue-2);
+    background:linear-gradient(180deg, transparent 55%, rgba(241,207,90,.72) 55%);
+  }
+
+  .controls{
+    position:fixed;
+    z-index:20;
+    left:50%;
+    bottom:18px;
+    transform:translateX(-50%);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:8px 10px;
+    border:2px solid var(--ink);
+    border-radius:999px;
+    background:rgba(255,254,251,.94);
+    box-shadow:var(--shadow-sm);
+    opacity:.9;
+    transition:opacity .2s ease;
+  }
+
+  .controls:hover{opacity:1}
+
+  .controls button{
+    width:34px;
+    height:34px;
+    display:grid;
+    place-items:center;
+    border:2px solid var(--ink);
+    border-radius:50%;
+    background:#fff;
+    color:var(--ink);
+    font-size:1rem;
+    cursor:pointer;
+    transition:background .18s, color .18s, transform .18s;
+  }
+
+  .controls button:hover{
+    background:var(--yellow-soft);
+    color:var(--blue-2);
+    transform:rotate(-4deg);
+  }
+
+  .progress{
+    width:clamp(90px,12vw,160px);
+    height:5px;
+    border-radius:99px;
+    background:rgba(35,35,35,.12);
+    overflow:hidden;
+  }
+
+  .progress span{
+    display:block;
+    height:100%;
+    width:0;
+    border-radius:inherit;
+    background:var(--blue);
+    transition:width .3s ease;
+  }
+
+  .counter{
+    min-width:52px;
+    text-align:center;
+    color:var(--ink-soft);
+    font-family:var(--mono);
+    font-size:.76rem;
+    letter-spacing:.04em;
+  }
+
+  .hint{
+    position:fixed;
+    z-index:20;
+    right:21px;
+    bottom:24px;
+    color:rgba(35,35,35,.48);
+    font-size:.68rem;
+    letter-spacing:.04em;
+    font-family:var(--mono);
+    pointer-events:none;
+  }
+
+  .fade-up{animation:fadeUp .55s ease both}
+
+  @keyframes fadeUp{
+    from{opacity:0;transform:translateY(10px)}
+    to{opacity:1;transform:none}
+  }
+
+  @media (max-width: 1100px){
+    .build-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+
+  @media (max-width: 720px){
+    body::before{inset:8px}
+    .slide{padding:24px 20px 74px;justify-content:flex-start;overflow-y:auto}
+    .grid-2,.grid-3,.three-col,.two-col,.compare{grid-template-columns:1fr}
+    .semantic-layout{grid-template-columns:1fr}
+    .flow-row{grid-template-columns:1fr;gap:6px}
+    .arrow-down{margin-left:20px !important}
+    .hint{display:none}
+    .topline{margin-bottom:16px}
+    .stat-row{gap:10px}
+    .stat{min-width:calc(50% - 10px);flex:1}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{
+      animation-duration:.01ms !important;
+      transition-duration:.01ms !important;
+    }
+  }
+
+  @media print{
+    html,body{height:auto;overflow:visible;background:#fff}
+    body::before,body::after,.controls,.hint{display:none !important}
+    .deck{height:auto}
+    .slide{
+      position:relative;
+      display:block !important;
+      opacity:1 !important;
+      visibility:visible !important;
+      transform:none !important;
+      min-height:auto;
+      page-break-after:always;
+      break-after:page;
+      padding:1.4cm;
+      background:#fff;
+    }
+    .slide:last-child{page-break-after:auto}
+    .card,.step,.flow-node,.table-wrap,.code,.note,.stat,.quote{
+      box-shadow:none !important;
+      transform:none !important;
+    }
+    .card,.step,.flow-node,.table-wrap,.code,.note,.stat,.quote{
+      border-color:#333 !important;
+    }
+  }
+
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- 1 -->
+  <section class="slide cover active" data-title="封面">
+    <div class="inner">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark"></span><span>AstrBot Plugin · MCP Branch</span></div>
+        <div class="section-label">MCP Operation Deck / 2026</div>
+      </div>
+      <div class="kicker">Project Moon OST · Local MCP Server</div>
+      <h1>把音樂搜尋<br>變成 MCP 工具</h1>
+      <p class="subtitle">
+        在原本的 Discord／AstrBot 音樂插件外層，加上一層 MCP 轉接器：
+        不重寫搜尋核心，直接复用 <span class="accent mono">MusicIndex</span>，
+        透過本機 Streamable HTTP 提供 <span class="accent mono">music_search</span> 與
+        <span class="accent mono">music_recommend</span>。
+      </p>
+      <div class="cover-line"></div>
+      <div class="stat-row">
+        <div class="stat"><span class="num">666</span><span class="label">曲目</span></div>
+        <div class="stat"><span class="num">4</span><span class="label">歌單</span></div>
+        <div class="stat"><span class="num">650</span><span class="label">唯一 video_id</span></div>
+        <div class="stat"><span class="num">2</span><span class="label">MCP 工具</span></div>
+      </div>
+      <div class="cover-meta">
+        <span>mcp 2.3.0</span>
+        <span>Streamable HTTP</span>
+        <span>127.0.0.1:5002/mcp</span>
+        <span>本機 · 無需 Discord / LLM 金鑰</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide" data-title="專案定位">
+    <div class="inner">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark"></span><span>AstrBot Plugin · MCP Branch</span></div>
+        <div class="section-label">01 / 專案定位</div>
+      </div>
+      <div class="kicker">What It Is</div>
+      <h2>不是播放器，是離線的 OST 搜尋目錄</h2>
+      <p class="lead">
+        這個專案索引 Project Moon 三部曲與 Mili 的官方 OST，
+        回傳曲目標題、YouTube 連結、所屬歌單與 video_id。它不儲存、不轉載音訊。
+      </p>
+      <div class="grid-3">
+        <div class="card gold">
+          <h3>搜尋 + 推薦</h3>
+          <p>關鍵字、自然語言、心情或場景都能查；結果附匹配理由與 YouTube 連結。</p>
+          <span class="tag">search / recommend</span>
+        </div>
+        <div class="card cyan">
+          <h3>離線索引</h3>
+          <p>啟動時讀取本地 JSON，不需要 YouTube API，也不需要即時網路查詢。</p>
+          <span class="tag">index.json · index_v2.json</span>
+        </div>
+        <div class="card red">
+          <h3>只存連結</h3>
+          <p>音樂版權屬 Project Moon、Studio EIM、Mili 及各自權利人；本專案只索引公開影片。</p>
+          <span class="tag">links only · no audio</span>
+        </div>
+      </div>
+      <div class="note">
+        <strong>收錄範圍：</strong>
+        Limbus 420 首、廢墟圖書館 113 首、腦葉公司 115 首、Mili 頻道 18 首；
+        合計 666 首，650 個唯一 video_id。
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide" data-title="原始插件">
+    <div class="inner">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark"></span><span>AstrBot Plugin · MCP Branch</span></div>
+        <div class="section-label">02 / 原始插件</div>
+      </div>
+      <div class="kicker">Before MCP</div>
+      <h2>原本的 Discord 音樂搜尋插件</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3><span class="mono accent">/music_search</span> 關鍵字搜尋</h3>
+          <p>先走精確歌單／標題匹配；沒命中才進入 Hybrid Search，支援自然語言與中英混合查詢。</p>
+        </div>
+        <div class="card">
+          <h3><span class="mono accent">/music_recommend</span> 心情推薦</h3>
+          <p>依心情、場景或風格推薦曲目，回傳推薦理由與匹配概念。</p>
+        </div>
+        <div class="card">
+          <h3><span class="mono accent">/music_log</span> 後台日誌</h3>
+          <p>以 code fence 顯示最近的執行過程，方便排查 LLM 回覆或逾時問題。</p>
+        </div>
+        <div class="card">
+          <h3><span class="mono accent">/music_debug</span> 除錯模式</h3>
+          <p>切換後記錄 LLM 原始回覆，用於檢查 JSON 解析失敗或查詢理解偏差。</p>
+        </div>
+      </div>
+      <div class="note">
+        <strong>Hybrid Search 架構：</strong>
+        語意向量 + 關鍵字／標籤 + LLM 重排序；結果以分頁 Embed 呈現，附按鈕翻頁與匹配理由。
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide" data-title="語意向量">
+    <div class="inner">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark"></span><span>AstrBot Plugin · MCP Branch</span></div>
+        <div class="section-label">03 / 語意向量</div>
+      </div>
+      <div class="semantic-layout">
+        <div class="semantic-intro">
+          <div class="kicker">Semantic Vectors</div>
+          <h2>語意向量：選用，但決定搜尋深度</h2>
+          <p class="lead">
+            <code class="inline-code">index_v2_vectors.json</code> 是建置時用 embedding 模型對每首歌的文字描述算出的向量。
+            原版用它做 cosine 相似度；MCP 版為了零依賴，沒有接入。
+          </p>
+        </div>
+        <div class="grid-2">
+        <div class="card gold">
+          <h3>1 · 檔案在哪裡</h3>
+          <div class="code" style="margin-top:10px">
+<pre>data/music_index/index_v2_vectors.json
+
+{
+  "embedding_model": "nvidia/nemotron-3.5-embed-8b",
+  "embedding_dim": 4096,
+  "vectors": { "video_id": [0.123, 0.456, ...] }
+}</pre>
+          </div>
+          <p><strong>還有 <code>index_v2.json</code></strong>：約 0.5 MB 的歌單＋標籤索引，有進 Git，MCP 版實際檢索靠它。這份 vectors 檔約 27 MB、沒進 Git，缺檔會降級成詞袋 IDF。</p>
+        </div>
+        <div class="card cyan">
+          <h3>2 · 怎麼產生</h3>
+          <p><strong>embed</strong> 階段把每首歌的文字送進 embedding API：標題、歌單、tags、scenes、wiki 場景、遊戲內曲名、勢力、章節、Boss／用途、描述、留言摘要。</p>
+          <p>取得向量後存成 <code>cache/_vectors.json</code>，<strong>merge</strong> 階段再合併成 <code>index_v2_vectors.json</code>。</p>
+          <p class="small muted">不是 YouTube 提供，也不是 repo 內建；是建置時算出來的。</p>
+        </div>
+        <div class="card">
+          <h3>3 · 用哪個模型</h3>
+          <p style="margin-top:14px"><code>NVIDIA_API_KEY</code> → <strong>nemotron-3.5-embed-8b</strong>，4096 維</p>
+        </div>
+        <div class="card red">
+          <h3>4 · 執行時與 MCP 差異</h3>
+          <p>原版：查詢 → 同一個模型轉向量 → cosine top-K → 交給 LLM 重排序。模型名稱必須與索引記錄一致，否則向量空間不相容。</p>
+          <p><strong>MCP 版沒有接入：</strong>沒有 <code>semantic_candidates()</code>、沒有 cosine；只走精確匹配 → 關鍵字／標籤 → 詞袋 IDF。</p>
+        </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide" data-title="MCP 是什麼">
+    <div class="inner">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark"></span><span>AstrBot Plugin · MCP Branch</span></div>
+        <div class="section-label">04 / MCP 基礎</div>
+      </div>
+      <div class="kicker">Model Context Protocol</div>
+      <h2>讓 AI 客戶端「發現」並「呼叫」外部工具</h2>
+      <div class="two-col">
+        <div>
+          <div class="flow" style="margin-top:0">
+            <div class="flow-row">
+              <div class="flow-label">Client</div>
+              <div class="flow-node"><strong>OpenCode / MCP Inspector</strong><br>送出 initialize、tools/list、tools/call</div>
+            </div>
+            <div class="arrow-down" style="margin-left:186px"></div>
+            <div class="flow-row">
+              <div class="flow-label">Transport</div>
+              <div class="flow-node"><strong>Streamable HTTP</strong><br>單一 <code>/mcp</code> 端點 · JSON-RPC · Session ID</div>
+            </div>
+            <div class="arrow-down" style="margin-left:186px"></div>
+            <div class="flow-row">
+              <div class="flow-label">Server</div>
+              <div class="flow-node"><strong>astrbot-pm-music</strong><br>公開工具名稱、說明與 input schema</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <ul class="bullets" style="margin-top:0">
+            <li><strong>MCP 不是模型</strong>，也不是插件格式；它是一套 client/server 協定。</li>
+            <li>Server 只負責「有哪些工具、參數是什麼、怎麼執行」。</li>
+            <li>模型根據工具說明，自行判斷何時呼叫，使用者不需要指定工具名稱。</li>
+            <li>Streamable HTTP 可在單一端點處理 POST／GET，必要時用 SSE 串流回應。</li>
+          </ul>
+          <div class="note">
+            <strong>重點：</strong>工具的回傳是結構化內容（這裡是 JSON 文字），不是把音樂檔丟給模型。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide" data-title="分支做了什麼">
+    <div class="inner">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark"></span><span>AstrBot Plugin · MCP Branch</span></div>
+        <div class="section-label">05 / 分支變更</div>
+      </div>
+      <div class="kicker">What Changed</div>
+      <h2>只加轉接層，不改原始搜尋邏輯</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>檔案</th><th>角色</th><th>是否修改原專案</th></tr></thead>
+          <tbody>
+            <tr><td><code>mcp_server.py</code></td><td>MCP 轉接器：stub 依賴、載入索引、註冊兩個工具、啟動 HTTP 服務</td><td><span class="badge">新增</span></td></tr>
+            <tr><td><code>mcp_config.json</code></td><td>啟動時寫入實際 URL、port、path、SDK 與 server 名稱</td><td><span class="badge">新增／執行時更新</span></td></tr>
+            <tr><td><code>opencode.jsonc</code></td><td>專案層級的 MCP client 設定，連到本機 remote server</td><td><span class="badge">新增</span></td></tr>
+            <tr><td><code>MCP_操作卡.md</code></td><td>啟動、Inspector 操作、驗證紀錄、常見錯誤與操作邊界</td><td><span class="badge">新增</span></td></tr>
+            <tr><td><code>main.py</code></td><td>原始 MusicIndex、翻譯、Hybrid Search 管線</td><td><span class="badge off">未修改</span></td></tr>
+            <tr><td><code>data/music_index/</code></td><td>index.json、index_v2.json、cache、可選向量</td><td><span class="badge off">未修改</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">
+        <strong>設計原則：</strong>單一真相來源（single source of truth）。搜尋邏輯留在 <code>main.py</code>，
+        MCP 層只負責「進出」與「協定」。
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide" data-title="整體架構">
+    <div class="inner">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark"></span><span>AstrBot Plugin · MCP Branch</span></div>
+        <div class="section-label">06 / 架構</div>
+      </div>
+      <div class="kicker">Architecture</div>
+      <h2>從資料來源到 AI 客戶端</h2>
+      <div class="flow">
+        <div class="flow-row">
+          <div class="flow-label">Data</div>
+          <div class="flow-node"><strong>YouTube 官方歌單 · wiki.gg · 留言</strong>　→ 曲目、場景、Boss、勢力、情緒證據</div>
+        </div>
+        <div class="arrow-down"></div>
+        <div class="flow-row">
+          <div class="flow-label">Build</div>
+          <div class="flow-node"><strong>tools/build_music_index_v2.py</strong>　→ enrich / wiki / embed / merge</div>
+        </div>
+        <div class="arrow-down"></div>
+        <div class="flow-row">
+          <div class="flow-label">Index</div>
+          <div class="flow-node"><strong>data/music_index/</strong>　→ index.json · index_v2.json · index_v2_vectors.json</div>
+        </div>
+        <div class="arrow-down"></div>
+        <div class="flow-row">
+          <div class="flow-label">Core</div>
+          <div class="flow-node"><strong>main.py · MusicIndex</strong>　→ search / get_tracks_for_search / bag_scores</div>
+        </div>
+        <div class="arrow-down"></div>
+        <div class="flow-row">
+          <div class="flow-label">MCP</div>
+          <div class="flow-node"><strong>mcp_server.py · MCPServer</strong>　→ music_search / music_recommend</div>
+        </div>
+        <div class="arrow-down"></div>
+        <div class="flow-row">
+          <div class="flow-label">Client</div>
+          <div class="flow-node"><strong>OpenCode · MCP Inspector · 其他 MCP Client</strong>　→ 自然語言 → tool call → JSON</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide" data-title="核心技巧">
+    <div class="inner">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark"></span><span>AstrBot Plugin · MCP Branch</span></div>
+        <div class="section-label">07 / 核心技巧</div>
+      </div>
+      <div class="kicker">Import Stubs</div>
+      <h2>用 stub 讓 <span class="mono accent">main.py</span> 可以獨立匯入</h2>
+      <div class="two-col">
+        <div>
+          <ul class="bullets" style="margin-top:0">
+            <li><strong>問題：</strong><code>main.py</code> 匯入 <code>discord</code>、<code>astrbot</code>，直接在本機執行會失敗。</li>
+            <li><strong>解法：</strong>把假的模組放進 <code>sys.modules</code>，並在 <code>sys.meta_path</code> 插入自動 stub finder。</li>
+            <li>假造 <code>discord.Embed</code>、<code>discord.ui.View</code>、事件類別、<code>filter.command</code> 與 <code>register</code>。</li>
+            <li><code>GreedyStr = str</code>，讓指令函式簽名可以成立；裝飾器變成 no-op。</li>
+            <li><strong>順序關鍵：</strong>先設定 <code>MUSIC_INDEX_DIR</code>，再 <code>import main</code>。</li>
+          </ul>
+          <div class="note warning">
+            <strong>代價：</strong>這是一種「依賴偽裝」。如果上游 <code>main.py</code> 新增了其他匯入或模組層級副作用，stub 可能需要同步調整。
+          </div>
+        </div>
+        <div>
+          <div class="code" style="margin-top:0">
+<pre><span class="c"># 1. 攔截 discord / astrbot</span>
+sys.meta_path.insert(0, _AutoStubFinder(("discord", "astrbot")))
+
+<span class="c"># 2. 補上 main.py 需要的假符號</span>
+sys.modules["discord"] = types.ModuleType("discord")
+sys.modules["astrbot.api.event"] = _evt
+<span class="c"># filter.command / register / GreedyStr ...</span>
+
+<span class="c"># 3. 先設索引路徑，再 import main</span>
+os.environ.setdefault("MUSIC_INDEX_DIR",
+                      str(_HERE / "data" / "music_index"))
+<span class="k">import</span> main
+INDEX = main.MusicIndex()</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide" data-title="music_index">
+    <div class="inner">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark"></span><span>AstrBot Plugin · MCP Branch</span></div>
+        <div class="section-label">08 / 索引</div>
+      </div>
+      <div class="kicker">music_index</div>
+      <h2>本地音樂目錄，不是音樂檔</h2>
+      <div class="two-col">
+        <div>
+          <div class="table-wrap" style="margin-top:0">
+            <table>
+              <thead><tr><th>檔案</th><th>內容</th><th>大小</th></tr></thead>
+              <tbody>
+                <tr><td><code>index.json</code></td><td>v1 基礎歌單：666 首、4 歌單、標題／URL／video_id</td><td>約 128 KB</td></tr>
+                <tr><td><code>index_v2.json</code></td><td>v2 擴充標籤：以 video_id 為 key 的 enrich 資料</td><td>約 0.5 MB</td></tr>
+                <tr><td><code>index_v2_vectors.json</code></td><td>每首曲目的語意向量；選用、未進版控</td><td>約 27 MB</td></tr>
+                <tr><td><code>cache/*.txt</code></td><td>遊戲內部 OST 曲名權威清單，建索引時使用</td><td>小檔</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h3>enrich 標籤</h3>
+          <div class="chips">
+            <span class="chip">tags</span>
+            <span class="chip">wiki_labels</span>
+            <span class="chip">ingame</span>
+            <span class="chip">chapters</span>
+            <span class="chip">played</span>
+            <span class="chip">factions</span>
+            <span class="chip">scenes</span>
+            <span class="chip">moods</span>
+            <span class="chip">comments_digest</span>
+          </div>
+          <ul class="bullets">
+            <li>讓「里卡多」這類<strong>標題中沒出現的名字</strong>也能命中。</li>
+            <li>把遊戲內曲名、章節、五指勢力、Boss、場景與情緒都變成可檢索訊號。</li>
+            <li>留言摘要同時作為 LLM 重排序的「真實證據」。</li>
+          </ul>
+          <div class="note">
+            可以把它想成圖書館的<strong>目錄卡</strong>：有書名、位置與分類，但沒有書本内容。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide" data-title="建置流程">
+    <div class="inner">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark"></span><span>AstrBot Plugin · MCP Branch</span></div>
+        <div class="section-label">09 / 建置</div>
+      </div>
+      <div class="kicker">Build Pipeline</div>
+      <h2>四階段把 YouTube 與 wiki 變成可搜尋索引</h2>
+      <div class="three-col build-grid">
+        <div class="step">
+          <span class="n">01</span>
+          <h3>enrich</h3>
+          <p>用 yt-dlp 抓每首的 description、tags、熱門留言，存成 <code>cache/&lt;vid&gt;.json</code>，可斷點續傳。</p>
+          <code>python tools/build_music_index_v2.py enrich</code>
+        </div>
+        <div class="step">
+          <span class="n">02</span>
+          <h3>wiki</h3>
+          <p>抓 wiki.gg 的 Soundtrack 頁面，把 YouTube 連結對到官方場景描述，存成 <code>_wiki_labels.json</code>。</p>
+          <code>... wiki</code>
+        </div>
+        <div class="step">
+          <span class="n">03</span>
+          <h3>embed</h3>
+          <p>把標題、標籤、遊戲內名、描述、留言摘要串成文本，送 embedding API 產生向量。</p>
+          <code>... embed</code>
+        </div>
+        <div class="step">
+          <span class="n">04</span>
+          <h3>merge</h3>
+          <p>規則比對 + 合併，產出 <code>index_v2.json</code>；有向量時再產出 vectors 檔。</p>
+          <code>... merge</code>
+        </div>
+      </div>
+      <div class="note">
+        <strong>前置條件：</strong><code>index.json</code> 是 v1 基礎資料，必須先存在；這支腳本只建 v2。
+        666 首中有 650 個唯一 video_id，所以 enrich／embed 實際跑 650 次。
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide" data-title="MCP 搜尋原理">
+    <div class="inner">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark"></span><span>AstrBot Plugin · MCP Branch</span></div>
+        <div class="section-label">10 / MCP 版檢索</div>
+      </div>
+      <div class="kicker">Hybrid-Lite</div>
+      <h2><span class="mono accent">music_search</span> 的三段式檢索</h2>
+      <div class="grid-3">
+        <div class="card gold">
+          <h3>1 · 精確匹配</h3>
+          <p>呼叫 <code>MusicIndex.search()</code>：歌單名唯一匹配就回整個歌單；否則找標題／歌單子字串。</p>
+          <span class="tag">mode: exact</span>
+        </div>
+        <div class="card cyan">
+          <h3>2 · 關鍵字／標籤</h3>
+          <p>中英字典翻譯 + 英文 token 展開，多關鍵字 OR 合併去重，呼叫 <code>get_tracks_for_search()</code>。</p>
+          <span class="tag">mode: hybrid-lite</span>
+        </div>
+        <div class="card red">
+          <h3>3 · 詞袋兜底</h3>
+          <p>還是沒結果時，用 <code>bag_scores()</code> 的 IDF 倒排索引找相似曲目。</p>
+          <span class="tag">bag-of-words fallback</span>
+        </div>
+      </div>
+      <div class="two-col" style="margin-top:22px">
+        <div>
+          <h3>加權規則</h3>
+          <ul class="bullets" style="margin-top:12px">
+            <li>標籤命中 <strong>+2</strong>（played / factions / ingame / chapters / wiki_labels）</li>
+            <li>標題或歌單命中 <strong>+1</strong>；多詞片語整體命中 <strong>+3</strong></li>
+            <li>排序：分數高 → 標題命中優先 → 標題字母序</li>
+          </ul>
+        </div>
+        <div>
+          <div class="note warning" style="margin-top:0">
+            <strong>重要差異：</strong>MCP 版沒有呼叫 LLM 查詢理解、LLM 重排序與向量 cosine。
+            即使啟動時載入了向量檔，這兩個工具實際上仍只走關鍵字／標籤／詞袋。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide" data-title="原版 Hybrid Search">
+    <div class="inner">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark"></span><span>AstrBot Plugin · MCP Branch</span></div>
+        <div class="section-label">11 / 原版對照</div>
+      </div>
+      <div class="kicker">Full Hybrid Search</div>
+      <h2>MCP 版放棄了什麼？</h2>
+      <div class="three-col">
+        <div class="step">
+          <span class="n">S1</span>
+          <h3>Query Understanding</h3>
+          <p>LLM 把自然語言拆成 game_filters、character_terms、scene_terms、mood_terms、english_keywords。失敗時用片語表／字典回退。</p>
+        </div>
+        <div class="step">
+          <span class="n">S2</span>
+          <h3>雙層檢索</h3>
+          <p>語意向量 cosine 與關鍵字／標籤檢索平行執行；四層回退、合併去重、角色名加權。</p>
+        </div>
+        <div class="step">
+          <span class="n">S3</span>
+          <h3>LLM 重排序</h3>
+          <p>LLM 看前 15 個候選與真實證據，選出最相關曲目；逾時改用角色名 ×3 的加權排序。</p>
+        </div>
+      </div>
+      <div class="compare">
+        <div class="card">
+          <h3>原版 AstrBot 插件</h3>
+          <p>需要 AstrBot、Discord、LLM provider；必要時還需要 embedding 金鑰。查詢理解與推薦品質較好。</p>
+          <div class="chips">
+            <span class="chip">LLM 理解</span><span class="chip">向量 cosine</span><span class="chip">LLM rerank</span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>MCP 分支</h3>
+          <p>零 Discord、零 AstrBot、零 LLM 金鑰；只保留純 Python 檢索。適合本機工具與快速整合。</p>
+          <div class="chips">
+            <span class="chip">exact</span><span class="chip">keyword / tag</span><span class="chip">IDF bag</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide" data-title="MCP Server">
+    <div class="inner">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark"></span><span>AstrBot Plugin · MCP Branch</span></div>
+        <div class="section-label">12 / Server 實作</div>
+      </div>
+      <div class="kicker">mcp_server.py</div>
+      <h2>兩個工具，一個本機端點</h2>
+      <div class="two-col">
+        <div>
+          <div class="code" style="margin-top:0">
+<pre>server = MCPServer(
+    name=<span class="s">"astrbot-pm-music"</span>,
+    instructions=SERVER_DESCRIPTION,
+    version=<span class="s">"3.2.4"</span>,
+)
+
+<span class="k">@server.tool</span>(
+    name=<span class="s">"music_search"</span>,
+    description=<span class="s">"搜尋 Project Moon OST..."</span>,
+)
+<span class="k">def</span> music_search(query: str, limit: int = 10) -> dict:
+    ...
+
+<span class="k">await</span> server.run_streamable_http_async(
+    host=<span class="s">"127.0.0.1"</span>,
+    port=port,
+    streamable_http_path=<span class="s">"/mcp"</span>,
+    transport_security=TransportSecuritySettings(
+        enable_dns_rebinding_protection=<span class="k">False</span>
+    ),
+)</pre>
+          </div>
+        </div>
+        <div>
+          <ul class="bullets" style="margin-top:0">
+            <li><code>@server.tool</code> 會把函式簽名轉成 input schema：<code>query: string</code>、<code>limit: integer</code>。</li>
+            <li>工具名稱與 description 是模型判斷「何時該用」的主要依據。</li>
+            <li>預設 port 5002；被佔用時自動往上找 5003–5100。</li>
+            <li>啟動時把實際 URL／port 寫回 <code>mcp_config.json</code>。</li>
+            <li>只綁定 loopback；關閉 DNS rebinding 保護是為了避免部分 Client 的 Host 標頭被擋成 HTTP 421。</li>
+          </ul>
+          <div class="note">
+            <strong>啟動：</strong><code>.\.venv\Scripts\python.exe mcp_server.py</code><br>
+            看到 <code>[MCP] URL：http://127.0.0.1:5002/mcp</code> 才算就緒。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 -->
+  <section class="slide" data-title="Client 設定">
+    <div class="inner">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark"></span><span>AstrBot Plugin · MCP Branch</span></div>
+        <div class="section-label">13 / Client 設定</div>
+      </div>
+      <div class="kicker">Connect</div>
+      <h2>用 OpenCode 或 Inspector 連上本機服務</h2>
+      <div class="two-col">
+        <div>
+          <h3>專案層級 <span class="mono accent">opencode.jsonc</span></h3>
+          <div class="code" style="margin-top:12px">
+<pre>{
+  <span class="s">"mcp"</span>: {
+    <span class="s">"servers"</span>: {
+      <span class="s">"astrbot-pm-music"</span>: {
+        <span class="s">"type"</span>: <span class="s">"remote"</span>,
+        <span class="s">"url"</span>: <span class="s">"http://127.0.0.1:5002/mcp"</span>,
+        <span class="s">"codemode"</span>: <span class="k">false</span>
+      }
+    }
+  }
+}</pre>
+          </div>
+          <ul class="bullets">
+            <li>放在<strong>專案根目錄</strong>，不要加到全域設定。</li>
+            <li><code>codemode: false</code> 表示當成一般 MCP 工具使用。</li>
+            <li>若 port 不是 5002，請同步修改 <code>url</code>。</li>
+          </ul>
+        </div>
+        <div>
+          <h3>MCP Inspector 流程</h3>
+          <ol class="bullets" style="margin-top:12px;counter-reset:step">
+            <li>執行 <code>npx @modelcontextprotocol/inspector</code>。</li>
+            <li>新增 server，傳輸選 <strong>Streamable HTTP</strong>。</li>
+            <li>URL 填 <code>http://127.0.0.1:5002/mcp</code>。</li>
+            <li>到 Tools 頁籤，應看到 <code>music_search</code>、<code>music_recommend</code>。</li>
+            <li>輸入參數 JSON 後按 Call，檢查回傳的 <code>mode</code>、<code>count</code>、<code>tracks</code>。</li>
+          </ol>
+          <div class="note warning">
+            <strong>重啟後：</strong>舊 session 會失效，請在 Client 端重新連線。
+            直接用瀏覽器 GET <code>/mcp</code> 出現 <code>Missing session ID</code> 是正常現象。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 -->
+  <section class="slide" data-title="驗證結果">
+    <div class="inner">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark"></span><span>AstrBot Plugin · MCP Branch</span></div>
+        <div class="section-label">14 / 驗證</div>
+      </div>
+      <div class="kicker">Verified</div>
+      <h2>操作卡上的實測結果</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>工具 / 參數</th><th>模式</th><th>結果</th><th>狀態</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>music_search("Mili", 3)</code></td>
+              <td><code>exact</code></td>
+              <td>count=3；video_id 包含 <code>nOj_A3aZxGs</code>、<code>xyx8DMlUAQ4</code>、<code>lclt459JpVQ</code></td>
+              <td><span class="badge">通過</span></td>
+            </tr>
+            <tr>
+              <td><code>music_search("圖書館大廳", 5)</code></td>
+              <td><code>hybrid-lite</code></td>
+              <td>count=5；標題／URL／video_id 與原始功能一致</td>
+              <td><span class="badge">通過</span></td>
+            </tr>
+            <tr>
+              <td><code>music_recommend("悲傷療癒", 3)</code></td>
+              <td><code>recommend</code></td>
+              <td>count=0；本機無 LLM 理解，純關鍵字降級，屬正常</td>
+              <td><span class="badge">通過</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grid-3" style="margin-top:20px">
+        <div class="card gold">
+          <h3>編譯</h3>
+          <p><code>py_compile</code> 通過；僅有 docstring 反斜線的 SyntaxWarning，不影響執行。</p>
+        </div>
+        <div class="card cyan">
+          <h3>工具列表</h3>
+          <p>Inspector 連線後可見兩個工具，且 input schema 與函式簽名一致。</p>
+        </div>
+        <div class="card red">
+          <h3>逐項比對</h3>
+          <p>三組輸入皆與原始插件結果一致；推薦查詢的 0 筆是預期中的降級行為。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15 -->
+  <section class="slide" data-title="限制與注意">
+    <div class="inner">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark"></span><span>AstrBot Plugin · MCP Branch</span></div>
+        <div class="section-label">15 / 限制</div>
+      </div>
+      <div class="kicker">Caveats</div>
+      <h2>使用前要知道的六件事</h2>
+      <div class="grid-3">
+        <div class="card red">
+          <h3>沒有 LLM 理解與重排</h3>
+          <p>MCP 版只做純 Python 檢索；心情、氛圍、複雜自然語言的效果會比原版弱。</p>
+        </div>
+        <div class="card red">
+          <h3>向量沒有接進工具</h3>
+          <p>即使 index_v2_vectors.json 存在，music_search／music_recommend 仍不使用 cosine。</p>
+        </div>
+        <div class="card red">
+          <h3>靜態索引</h3>
+          <p>新歌不會自動出現；需要重跑 enrich／wiki／embed／merge。</p>
+        </div>
+        <div class="card red">
+          <h3>stub 可能失效</h3>
+          <p>上游 main.py 若新增匯入或模組層級邏輯，假模組需要補。</p>
+        </div>
+        <div class="card red">
+          <h3>port 與設定要同步</h3>
+          <p>服務會自動換 port，但 opencode.jsonc 仍寫死 5002；換 port 時要手動更新。</p>
+        </div>
+        <div class="card red">
+          <h3>只在本機、只存連結</h3>
+          <p>綁定 127.0.0.1、沒有驗證；不要直接暴露公網。音樂版權屬原權利人。</p>
+        </div>
+      </div>
+      <div class="note warning" style="margin-top:18px">
+        <strong>推薦查詢的預期行為：</strong>像「悲傷療癒」這種沒有直接命中標題／標籤的查詢，
+        MCP 版回傳 0 筆是正常的；原版會靠 LLM 理解與向量檢索補上。
+      </div>
+    </div>
+  </section>
+
+  <!-- 16 -->
+  <section class="slide" data-title="結論">
+    <div class="inner">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark"></span><span>AstrBot Plugin · MCP Branch</span></div>
+        <div class="section-label">16 / 結論</div>
+      </div>
+      <div class="kicker">Takeaway</div>
+      <h2>用最少的改動，把既有搜尋核心變成 MCP 工具</h2>
+      <div class="quote">
+        不重寫邏輯，只加一層轉接：<em>stub 依賴</em>、<em>复用索引</em>、
+        <em>暴露工具</em>、<em>優雅降級</em>。
+      </div>
+      <div class="grid-3" style="margin-top:26px">
+        <div class="card gold">
+          <h3>Reuse</h3>
+          <p>沿用 main.py 的 MusicIndex、翻譯與關鍵字／標籤檢索，維持單一真相來源。</p>
+        </div>
+        <div class="card cyan">
+          <h3>Expose</h3>
+          <p>用官方 MCP SDK 包成兩個工具，透過 Streamable HTTP 給任何 MCP Client 使用。</p>
+        </div>
+        <div class="card red">
+          <h3>Degrade</h3>
+          <p>沒有 LLM／向量時仍可用；有索引就能查，查不到再走詞袋兜底。</p>
+        </div>
+      </div>
+      <div class="note" style="margin-top:24px">
+        <strong>下一步：</strong>啟動 <code>mcp_server.py</code>，用 Inspector 或 OpenCode 連上
+        <code>http://127.0.0.1:5002/mcp</code>，再試著問：
+        「推薦幾首適合深夜獨處的 Project Moon OST。」
+      </div>
+      <p class="small muted mt-18">資料來源：MCP_操作卡.md、README.md、mcp_server.py、main.py、build_music_index_v2.py</p>
+    </div>
+  </section>
+
+</div>
+
+<nav class="controls" aria-label="簡報控制">
+  <button id="prev" type="button" aria-label="上一頁">←</button>
+  <div class="progress" aria-hidden="true"><span id="bar"></span></div>
+  <div class="counter"><span id="current">1</span> / <span id="total">17</span></div>
+  <button id="next" type="button" aria-label="下一頁">→</button>
+</nav>
+
+<div class="hint">← → / Space 切換 · F 全螢幕 · P 列印</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const total = slides.length;
+  const currentEl = document.getElementById("current");
+  const totalEl = document.getElementById("total");
+  const bar = document.getElementById("bar");
+  const prevBtn = document.getElementById("prev");
+  const nextBtn = document.getElementById("next");
+  let index = 0;
+  let touchStartX = null;
+
+  totalEl.textContent = String(total);
+
+  function clamp(n){
+    return Math.max(0, Math.min(total - 1, n));
+  }
+
+  function fitSlide(slide){
+    if (!slide) return;
+    const inner = slide.querySelector(".inner");
+    if (!inner) return;
+    inner.style.transform = "";
+    inner.style.transformOrigin = "center center";
+    if (window.innerWidth <= 720) return;
+    const cs = getComputedStyle(slide);
+    const available = slide.clientHeight
+      - parseFloat(cs.paddingTop)
+      - parseFloat(cs.paddingBottom)
+      - 16;
+    const natural = inner.getBoundingClientRect().height;
+    if (natural > available) {
+      const scale = Math.max(0.55, available / natural);
+      inner.style.transform = "scale(" + scale + ")";
+    }
+  }
+
+  let resizeFrame = null;
+  window.addEventListener("resize", function(){
+    if (resizeFrame) cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(function(){
+      resizeFrame = null;
+      fitSlide(slides[index]);
+    });
+  });
+
+  function go(n, updateHash){
+    index = clamp(n);
+    slides.forEach(function(slide, i){
+      const active = i === index;
+      slide.classList.toggle("active", active);
+      slide.setAttribute("aria-hidden", active ? "false" : "true");
+    });
+    currentEl.textContent = String(index + 1);
+    bar.style.width = (((index + 1) / total) * 100) + "%";
+    requestAnimationFrame(function(){ fitSlide(slides[index]); });
+
+    if (updateHash !== false) {
+      const hash = "#slide-" + (index + 1);
+      if (location.hash !== hash) {
+        history.replaceState(null, "", hash);
+      }
+    }
+  }
+
+  function next(){ go(index + 1); }
+  function prev(){ go(index - 1); }
+
+  nextBtn.addEventListener("click", next);
+  prevBtn.addEventListener("click", prev);
+
+  document.addEventListener("keydown", function(event){
+    const key = event.key;
+    if (key === "ArrowRight" || key === "ArrowDown" || key === " " || key === "PageDown") {
+      event.preventDefault();
+      next();
+    } else if (key === "ArrowLeft" || key === "ArrowUp" || key === "PageUp") {
+      event.preventDefault();
+      prev();
+    } else if (key === "Home") {
+      event.preventDefault();
+      go(0);
+    } else if (key === "End") {
+      event.preventDefault();
+      go(total - 1);
+    } else if (key === "f" || key === "F") {
+      event.preventDefault();
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen();
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen();
+      }
+    } else if (key === "p" || key === "P") {
+      event.preventDefault();
+      window.print();
+    }
+  });
+
+  document.addEventListener("touchstart", function(event){
+    if (event.touches.length === 1) {
+      touchStartX = event.touches[0].clientX;
+    }
+  }, {passive:true});
+
+  document.addEventListener("touchend", function(event){
+    if (touchStartX === null || !event.changedTouches.length) return;
+    const dx = event.changedTouches[0].clientX - touchStartX;
+    touchStartX = null;
+    if (Math.abs(dx) < 50) return;
+    if (dx < 0) next(); else prev();
+  }, {passive:true});
+
+  function fromHash(){
+    const match = location.hash.match(/^#slide-(\d+)$/);
+    if (!match) return 0;
+    return clamp(parseInt(match[1], 10) - 1);
+  }
+
+  window.addEventListener("hashchange", function(){
+    const target = fromHash();
+    if (target !== index) go(target, false);
+  });
+
+  go(fromHash(), false);
+})();
+</script>
+</body>
+</html>
