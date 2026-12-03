@@ -331,6 +331,8 @@ class _BearerAuthMiddleware:
         self.app = app
         self.token = token
         self._hits: dict[str, list[float]] = {}
+        # token 太短時代表可被暴力猜測，流量上限收緊到 60/min
+        self.max_requests = self.MAX_REQUESTS if len(token) >= 16 else 60
 
     # -- helpers ---------------------------------------------------------
     @staticmethod
@@ -371,7 +373,7 @@ class _BearerAuthMiddleware:
                 for k, v in self._hits.items()
             }
             self._hits = {k: v for k, v in self._hits.items() if v}
-        return len(bucket) > self.MAX_REQUESTS
+        return len(bucket) > self.max_requests
 
     async def _send_json(self, send, status: int, payload: dict, extra_headers=None):
         import json as _json
@@ -457,8 +459,10 @@ async def _amain():
             "[MCP] 拒絕啟動：MCP_HOST 設為對外位址時必須同時設定 MCP_AUTH_TOKEN。\n"
             "      例如：$env:MCP_AUTH_TOKEN=\"$(python -c \"import secrets;print(secrets.token_urlsafe(32))\")"
         )
-    if AUTH_TOKEN and len(AUTH_TOKEN) < 16:
-        raise SystemExit("[MCP] 拒絕啟動：MCP_AUTH_TOKEN 太短，請至少使用 16 個字元。")
+    if AUTH_TOKEN and len(AUTH_TOKEN) < 4:
+        raise SystemExit("[MCP] 拒絕啟動：MCP_AUTH_TOKEN 太短，至少要 4 個字元。")
+    if 0 < len(AUTH_TOKEN) < 16:
+        print("[MCP] [警告] token 少於 16 字元，容易被暴力猜測；已把流量上限收緊到 60/min。")
 
     if PORT_EXPLICIT:
         port = PORT
